@@ -190,13 +190,112 @@ impl Navigator {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
+    use std::sync::Once;
+
+    static INIT: Once = Once::new();
+
+    /// GTK se ata al primer hilo que lo inicializa y rechaza cualquier uso desde
+    /// otro. libtest corre cada `#[test]` en un hilo propio incluso con
+    /// `--test-threads=1`, así que **todos los casos que usen GTK tienen que
+    /// vivir dentro de un único `#[test]`**: `modelo_de_directorios`. Si agregás
+    /// otro `#[test]` que toque GTK, fallará con "GTK may only be used from the
+    /// main thread"; agregá un caso a ese test en su lugar.
+    fn init() {
+        INIT.call_once(|| {
+            gtk::init().expect("hace falta una sesión gráfica para inicializar GTK");
+        });
+    }
+
+    /// Bombea el bucle principal hasta que `cond` se cumpla o venza el plazo.
+    /// Hace falta porque `DirectoryList` enumera de forma asíncrona: justo
+    /// después de construirlo el modelo todavía está vacío.
+    fn bombear_hasta(cond: impl Fn() -> bool, ms: u64) -> bool {
+        let ctx = glib::MainContext::default();
+        let expirado = Rc::new(Cell::new(false));
+        let marcar = expirado.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(ms), move || {
+            marcar.set(true)
+        });
+        while !cond() && !expirado.get() {
+            ctx.iteration(true);
+        }
+        cond()
+    }
+
+    /// Árbol de prueba: un directorio, dos archivos y un oculto.
+    fn fixture(nombre: &str) -> PathBuf {
+        let raiz = std::env::temp_dir().join(format!("duet-test-{}-{nombre}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(raiz.join("zeta-dir")).unwrap();
+        std::fs::write(raiz.join("alfa.txt"), b"a").unwrap();
+        std::fs::write(raiz.join("beta.txt"), b"b").unwrap();
+        std::fs::write(raiz.join(".oculto"), b"x").unwrap();
+        raiz
+    }
+
+    #[test]
+    fn modelo_de_directorios() {
+        init();
+        enumera_filtrando_ocultos_y_con_directorios_primero();
+        entrar_a_un_subdirectorio_actualiza_el_modelo_y_el_historial();
+        navegar_con_listeners_que_consultan_el_historial();
+    }
+
+    fn enumera_filtrando_ocultos_y_con_directorios_primero() {
+        let raiz = fixture("listado");
+        let nav = Navigator::new(&gio::File::for_path(&raiz));
+
+        assert!(
+            bombear_hasta(|| nav.selection.n_items() == 3, 5_000),
+            "esperaba 3 entradas visibles, hubo {}",
+            nav.selection.n_items()
+        );
+
+        let primero = nav
+            .selection
+            .item(0)
+            .and_downcast::<gio::FileInfo>()
+            .expect("la primera entrada debería ser un FileInfo");
+        assert!(
+            is_dir(&primero),
+            "los directorios van primero, y salió {:?}",
+            primero.display_name()
+        );
+
+        nav.toggle_hidden();
+        assert!(
+            bombear_hasta(|| nav.selection.n_items() == 4, 5_000),
+            "con ocultos visibles esperaba 4 entradas, hubo {}",
+            nav.selection.n_items()
+        );
+
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    fn entrar_a_un_subdirectorio_actualiza_el_modelo_y_el_historial() {
+        let raiz = fixture("navegacion");
+        let nav = Navigator::new(&gio::File::for_path(&raiz));
+        assert!(bombear_hasta(|| nav.selection.n_items() == 3, 5_000));
+
+        nav.go_to(&gio::File::for_path(raiz.join("zeta-dir")));
+        assert!(
+            bombear_hasta(|| nav.selection.n_items() == 0, 5_000),
+            "el subdirectorio está vacío, pero el modelo quedó con {} entradas",
+            nav.selection.n_items()
+        );
+        assert!(nav.can_go_back());
+
+        nav.go_back();
+        assert!(bombear_hasta(|| nav.selection.n_items() == 3, 5_000));
+        assert!(!nav.can_go_back());
+
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
 
     /// Reproduce el panic por doble préstamo: los listeners consultan el
     /// historial mientras el propio `go_back` lo tiene prestado en exclusiva.
-    #[test]
     fn navegar_con_listeners_que_consultan_el_historial() {
-        gtk::init().expect("hace falta un display para inicializar GTK");
-
         let home = gio::File::for_path(glib::home_dir());
         let root = gio::File::for_path("/");
         let nav = Navigator::new(&home);
