@@ -1,0 +1,226 @@
+/* Duet — hoja de estilo principal.
+ * Se recarga en caliente cada vez que guardás este archivo. */
+
+/* --- Paleta ------------------------------------------------------------ */
+
+@define-color duet_bg        #131417;
+@define-color duet_raised    #1a1b20;
+@define-color duet_fg        #e6e6ea;
+@define-color duet_fg_dim    #8b8d96;
+@define-color duet_fg_faint  #5c5e66;
+@define-color duet_accent    #d7a065;
+
+@define-color duet_hover     alpha(#ffffff, 0.045);
+@define-color duet_select    alpha(#d7a065, 0.14);
+@define-color duet_line      alpha(#ffffff, 0.06);
+
+/* Un solo plano de color: ventana, sidebar y contenido comparten fondo.
+ * La jerarquía la hacen el espaciado y el peso tipográfico, no los bordes. */
+
+@define-color window_bg_color     @duet_bg;
+@define-color window_fg_color     @duet_fg;
+@define-color view_bg_color       @duet_bg;
+@define-color view_fg_color       @duet_fg;
+@define-color headerbar_bg_color  @duet_bg;
+@define-color headerbar_fg_color  @duet_fg;
+@define-color sidebar_bg_color    @duet_bg;
+@define-color sidebar_fg_color    @duet_fg;
+@define-color popover_bg_color    @duet_raised;
+@define-color popover_fg_color    @duet_fg;
+@define-color accent_color        @duet_accent;
+@define-color accent_bg_color     @duet_accent;
+@define-color accent_fg_color     #14100a;
+
+/* --- Chrome ------------------------------------------------------------ */
+
+headerbar {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  min-height: 46px;
+}
+
+headerbar button.flat,
+headerbar button.image-button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: @duet_fg_dim;
+  border-radius: 8px;
+}
+
+headerbar button.flat:hover,
+headerbar button.image-button:hover {
+  background: @duet_hover;
+  color: @duet_fg;
+}
+
+headerbar button:disabled {
+  color: @duet_fg_faint;
+}
+
+/* Ruta actual: texto, no un widget. */
+.path-crumb {
+  color: @duet_fg_dim;
+  font-size: 0.95em;
+  letter-spacing: 0.02em;
+}
+
+.path-crumb .leaf {
+  color: @duet_fg;
+  font-weight: 600;
+}
+
+/* --- Sidebar ----------------------------------------------------------- */
+
+.places {
+  background: transparent;
+  padding: 6px 8px;
+}
+
+.places > row {
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin: 1px 0;
+  min-height: 0;
+  color: @duet_fg_dim;
+}
+
+.places > row:hover {
+  background: @duet_hover;
+  color: @duet_fg;
+}
+
+.places > row:selected {
+  background: @duet_select;
+  color: @duet_fg;
+  font-weight: 500;
+}
+
+.places > row image {
+  color: @duet_fg_faint;
+  -gtk-icon-size: 16px;
+}
+
+.places > row:selected image {
+  color: @duet_accent;
+}
+
+.places-heading {
+  color: @duet_fg_faint;
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  padding: 14px 12px 4px 12px;
+}
+
+/* --- Lista de archivos -------------------------------------------------- */
+
+columnview {
+  background: transparent;
+  font-size: 0.97em;
+}
+
+/* Cabeceras de columna casi invisibles hasta que las tocás. */
+columnview > header > button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: @duet_fg_faint;
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  padding: 6px 10px;
+  min-height: 0;
+}
+
+columnview > header > button:hover {
+  background: @duet_hover;
+  color: @duet_fg_dim;
+}
+
+columnview > listview > row {
+  padding: 0;
+  border-radius: 7px;
+  margin: 0 6px;
+}
+
+columnview > listview > row:hover {
+  background: @duet_hover;
+}
+
+columnview > listview > row:selected {
+  background: @duet_select;
+  color: @duet_fg;
+}
+
+columnview > listview > row > cell {
+  padding: 6px 10px;
+  border: none;
+}
+
+.file-name {
+  color: @duet_fg;
+}
+
+.file-meta {
+  color: @duet_fg_faint;
+  font-size: 0.9em;
+  font-feature-settings: "tnum";
+}
+
+columnview > listview > row:selected .file-meta {
+  color: @duet_fg_dim;
+}
+
+.file-icon {
+  -gtk-icon-size: 18px;
+  color: @duet_fg_dim;
+}
+
+.dir-row .file-icon {
+  color: @duet_accent;
+}
+
+/* --- Terminal ----------------------------------------------------------- */
+
+.terminal-pane {
+  background: @duet_bg;
+  border-top: 1px solid @duet_line;
+}
+
+.terminal-pane vte-terminal {
+  padding: 10px 14px;
+}
+
+paned > separator {
+  background: transparent;
+  min-height: 1px;
+}
+
+/* --- Varios ------------------------------------------------------------- */
+
+scrollbar {
+  background: transparent;
+  border: none;
+}
+
+/* El margen tiene que declararse: Adwaita lo usa para calcular el tamaño
+ * mínimo del slider y, sin él, GTK termina pidiendo anchos negativos. */
+scrollbar slider {
+  background: alpha(#ffffff, 0.13);
+  border: none;
+  margin: 3px;
+  min-width: 7px;
+  min-height: 7px;
+  border-radius: 7px;
+}
+
+scrollbar slider:hover {
+  background: alpha(#ffffff, 0.22);
+}
+
+.empty-hint {
+  color: @duet_fg_faint;
+  font-size: 1.05em;
+}
